@@ -91,6 +91,7 @@ printing. To make only the measurement guide, run
 | `--horn-angle` | 20 | Shared end direction of the horns, in degrees above horizontal (pointing back) |
 | `--horn-spread` | 0.10 | Sideways fan-out of the horn ends; 0 = exactly parallel (default: within about 11°) |
 | `--spike-scale` | 1.0 | Multiplier on all horn lengths; 0 = no horns |
+| `--horn-tip-diameter` | 4.0 | Each horn ends in a rounded ball of this diameter, mm, instead of a sharp point |
 | `--horn-root` | 50 | How far up each horn, in mm from its root, the arches join it; 0 = no arches |
 | `--cheek-reach` | 0.45 | Where the cheek tip ends; smaller = further forward toward the nose |
 | `--cheek-round` | 7 | Corner radius of the rounded cheek tip, mm |
@@ -110,12 +111,13 @@ printing. To make only the measurement guide, run
 
 With the defaults you get one connected, watertight solid (`crown_default.stl`):
 
-- size about 220 × 173 × 200 mm,
-- volume about 70 cm³ (about 87 g in PLA),
+- size about 222 × 173 × 202 mm,
+- volume about 77 cm³ (about 95 g in PLA),
 - 600k triangles.
 
-Struts are 2.5–4.6 mm thick. The horn roots are about 6.7 mm thick, and the horns taper
-to about 1.2 mm tips. The inside follows a simplified head shape: an elliptical band, an
+Struts are 2.5–4.6 mm thick. The horn roots are 6–6.6 mm thick, and the horns taper to a
+rounded 4 mm ball at the end (`--horn-tip-diameter`). There are no needle points: they are
+hard to print and easy to snap off. The inside follows a simplified head shape: an elliptical band, an
 ellipsoid dome above it, and a face that narrows below it.
 
 The STL is positioned **ready to print**: worn orientation (Z up, face toward +X), with the
@@ -145,7 +147,8 @@ example with a fast, low-quality draft.
     supports if your printer needs that.
   - FDM: 0.4 mm nozzle, 0.12–0.16 mm layers, 3+ walls (the struts are effectively solid),
     and slow outer walls for smooth curves.
-- **Fragile parts.** The horn tips are the weakest part.
+- **Fragile parts.** The horns are the longest, thinnest parts.
+  - Make the end balls bigger with `--horn-tip-diameter 5`, or more.
   - Shorten the horns with `--spike-scale 0.7`.
   - Thicken the whole lattice by +0.2 on `--strut`, `--rim` and `--band`.
   - For children or for costumes that get handled a lot, use `--spike-scale 0`.

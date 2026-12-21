@@ -50,6 +50,7 @@ class Style:
     horn_spread: float = _f(0.10, "sideways fan-out of the horn ends (0 = all exactly parallel)")
     horn_taper: float = _f(0.3, "how much shorter the rearmost horns are than the front one (fraction)")
     spike_scale: float = _f(1.0, "horn length multiplier (0 = no horns)")
+    horn_tip_diameter: float = _f(4.0, "diameter of the ball each horn ends in, mm")
     horn_root: float = _f(50.0, "arches between neighbouring horns join each horn this far (mm) up from its root (0 = no arches)")
     clearance: float = _f(1.0, "minimum gap between head and the inner surface (hair, comfort)")
     blend: float = _f(0.9, "smooth-union sharpness, 1/mm; lower = more webbed, molten look")
@@ -402,7 +403,8 @@ def horn(head: Head, d: Design, u0, al, L, r0, step=1.2):
             dirv /= np.linalg.norm(dirv)
         P.append(p)
     f = np.linspace(0, 1, n)
-    return np.array(P), 0.6 + (r0 - 0.6) * (1 - f) ** 0.8, False
+    rt = min(st.horn_tip_diameter / 2 + 0.1, r0)  # blunt ball end; +0.1 offsets mesh smoothing shrink
+    return np.array(P), rt + (r0 - rt) * (1 - f) ** 0.8, False
 
 
 def quarter_ellipse(P, dP, M, tM, n):
