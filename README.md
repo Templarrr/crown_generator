@@ -18,14 +18,14 @@
   giving a solid strip at least 3 mm wide that sits flat on the build plate,
 - optional small loops at the back ends for an elastic cord.
 
-You give it seven head measurements, and it writes a single watertight STL in millimetres.
+You give it six head measurements, all taken with a soft tape, and it writes a single watertight STL in millimetres.
 
 ## Files
 
 | File | What it is |
 |---|---|
 | `crown_generator.py` | The generator |
-| `measurements.png` | How to take the 7 measurements; the default crown is drawn on the head |
+| `measurements.png` | How to take the 6 measurements; the default crown is drawn on the head |
 | `crown_default.stl` | Sample crown for an average adult head (the script defaults) |
 | `crown_default_preview.png` | That sample on a plain head model: front, three-quarter, side and back views |
 | `requirements.txt` | Python packages |
@@ -41,29 +41,30 @@ Python 3.10 or newer.
 
 ![measurements](measurements.png)
 
-Take all measurements in **millimetres**. A soft tailor's tape is the easiest tool. Measure
-over the hair as it will be styled when the crown is worn.
+Take all measurements in **millimetres** with a soft tailor's tape; no rulers or calipers
+are needed. Measure over the hair as it will be styled when the crown is worn. Start by
+measuring the circumference (1). Measurements 2 and 3 begin and end on that same line.
 
 | # | Option | Default | How |
 |---|---|---|---|
-| 1 | `--circumference` | 565 | Tape along the *band line*: mid-forehead, just above the ears, widest point at the back |
-| 2 | `--length` | 190 | Straight line from between the eyebrows to the farthest point at the back (two books and a ruler) |
-| 3 | `--width` | 152 | Straight line across the widest part, just above the ears |
+| 1 | `--circumference` | 565 | Around the head along the *band line*: mid-forehead, just above the ears, widest point at the back |
+| 2 | `--front-to-back` | 290 | Over the top of the head, from the band line at mid-forehead to the band line at the back |
+| 3 | `--ear-to-ear` | 260 | Over the top of the head, from the band line above one ear to the band line above the other |
 | 4 | `--brow-to-band` | 25 | From the top of the eyebrows up to where the band should sit |
-| 5 | `--band-to-vertex` | 85 | From the band line up to the top of the head (lay a book flat on the head and measure down) |
-| 6 | `--front-to-ear` | 125 | Tape along the band line from the forehead centre to where the ear meets the head at the front |
-| 7 | `--band-to-tragus` | 45 | From the band line straight down to the tragus (the nub in front of the ear canal) |
+| 5 | `--front-to-ear` | 125 | Along the band line, from the forehead centre to where the ear meets the head at the front |
+| 6 | `--band-to-tragus` | 45 | From the band line straight down to the tragus (the nub in front of the ear canal) |
 
-The script takes the circumference (1) as exact. Length (2) and width (3) only set how oval
-the band is. Measurements 4, 6 and 7 place the forehead point, the cheek tip, the ear cell
-and the flat base below the ear.
+The script works out the head's length, width and height from the three tape loops (1–3).
+It reports an error if they don't describe a plausible head; that usually means a typo or a
+tape that slipped. Measurements 4, 5 and 6 place the forehead point, the cheek tip, the ear
+cell and the flat base below the ear.
 
 ## 2. Generate
 
 ```bash
 python crown_generator.py \
-    --circumference 548 --length 186 --width 148 --brow-to-band 22 \
-    --band-to-vertex 82 --front-to-ear 120 --band-to-tragus 43 \
+    --circumference 548 --front-to-back 282 --ear-to-ear 252 --brow-to-band 22 \
+    --front-to-ear 120 --band-to-tragus 43 \
     --out my_crown.stl --preview my_crown.png
 ```
 
@@ -104,7 +105,7 @@ printing. To make only the measurement guide, run
 
 With the defaults you get one connected, watertight solid (`crown_default.stl`):
 
-- size about 221 × 172 × 200 mm,
+- size about 220 × 173 × 200 mm,
 - volume about 61 cm³ (about 76 g in PLA),
 - 600k triangles.
 
@@ -113,8 +114,8 @@ to about 1.2 mm tips. The inside follows a simplified head shape: an elliptical 
 ellipsoid dome above it, and a face that narrows below it.
 
 The STL is positioned **ready to print**: worn orientation (Z up, face toward +X), with the
-flat base on **Z = 0**. Each side's base strip is about 72 mm long and 4.3–4.8 mm wide (about
-345 mm² per side). Nothing else touches the plate. The script prints the contact area after
+flat base on **Z = 0**. Each side's base strip is about 72 mm long and 4.4–4.8 mm wide (about
+340 mm² per side). Nothing else touches the plate. The script prints the contact area after
 each build.
 
 The head shape is an approximation, so check the fit before printing the final piece, for

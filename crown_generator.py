@@ -20,14 +20,13 @@ def _f(default, help_):
 
 @dataclass
 class Sizes:
-    """Head measurements; numbers match the measurement diagram."""
-    circumference: float = _f(565.0, "(1) tape around the head along the band line: mid-forehead, above the ears, widest point at the back")
-    length: float = _f(190.0, "(2) straight: between the eyebrows to the farthest point at the back of the head")
-    width: float = _f(152.0, "(3) straight: widest side-to-side, just above the ears")
+    """Head measurements, all taken with a tape; numbers match the measurement diagram."""
+    circumference: float = _f(565.0, "(1) around the head along the band line: mid-forehead, just above the ears, widest point at the back")
+    front_to_back: float = _f(290.0, "(2) over the top: band line at mid-forehead to band line at the back of the head")
+    ear_to_ear: float = _f(260.0, "(3) over the top: band line above one ear to band line above the other")
     brow_to_band: float = _f(25.0, "(4) top of the eyebrows up to the band line on the forehead")
-    band_to_vertex: float = _f(85.0, "(5) band line up to the top of the head (vertical)")
-    front_to_ear: float = _f(125.0, "(6) tape along the band line: forehead centre to where the ear joins the head at the front")
-    band_to_tragus: float = _f(45.0, "(7) band line down to the tragus (nub in front of the ear canal), vertical")
+    front_to_ear: float = _f(125.0, "(5) along the band line: forehead centre to where the ear joins the head at the front")
+    band_to_tragus: float = _f(45.0, "(6) band line straight down to the tragus (nub in front of the ear canal)")
 
 
 @dataclass
@@ -108,6 +107,32 @@ def smoothstep(e0, e1, x):
 
 
 # ----------------------------------------------------------------------------------------------
+def ellipse_perimeter(a, b):
+    h = ((a - b) / (a + b)) ** 2
+    return math.pi * (a + b) * (1 + 3 * h / (10 + math.sqrt(4 - 3 * h)))  # Ramanujan
+
+
+def head_axes(s: Sizes):
+    """Half length a, half width b and dome height H from the three tape loops."""
+    from scipy.optimize import least_squares
+
+    def res(x):
+        a, b, H = x
+        return [ellipse_perimeter(a, b) - s.circumference,
+                ellipse_perimeter(a, H) / 2 - s.front_to_back,
+                ellipse_perimeter(b, H) / 2 - s.ear_to_ear]
+    r = s.circumference / (2 * math.pi)
+    sol = least_squares(res, [r * 1.1, r * 0.9, r * 0.9], bounds=([20, 20, 20], [300, 300, 300]))
+    if max(abs(e) for e in sol.fun) > 2.0:
+        raise SystemExit(f"Measurements 1-3 don't fit a head shape (off by {max(abs(e) for e in sol.fun):.0f} mm); "
+                         "re-check circumference, front-to-back and ear-to-ear.")
+    a, b, H = sol.x
+    if not (0.95 <= a / b <= 1.6 and 0.6 <= H / b <= 1.6):
+        raise SystemExit(f"Measurements 1-3 give an implausible head (half length {a:.0f}, half width {b:.0f}, "
+                         f"dome height {H:.0f} mm); re-check circumference, front-to-back and ear-to-ear.")
+    return a, b, H
+
+
 class Head:
     """Head as an elliptic band with an ellipsoid dome above it and vertical sides below.
 
@@ -115,12 +140,7 @@ class Head:
     v = arc length up the dome from the band (below the band: plain height)."""
 
     def __init__(self, s: Sizes):
-        q = s.length / s.width
-        h = ((q - 1) / (q + 1)) ** 2
-        per1 = math.pi * (q + 1) * (1 + 3 * h / (10 + math.sqrt(4 - 3 * h)))  # Ramanujan, b=1
-        self.b = s.circumference / per1
-        self.a = q * self.b
-        self.H = s.band_to_vertex
+        self.a, self.b, self.H = head_axes(s)
         self.chin = s.brow_to_band + 125
         self.th = np.linspace(0, np.pi, 4001)
         x, y = self.a * np.cos(self.th), self.b * np.sin(self.th)
@@ -606,6 +626,19 @@ def render_diagram(s: Sizes, st: Style, path, chains=None):
         ax.text(*m, label, color="w", fontsize=13, fontweight="bold", ha="center", va="center",
                 bbox=dict(boxstyle="circle,pad=0.25", fc=color, ec="none"))
 
+    def badge(ax, x, y, label):
+        ax.text(x, y, label, color="w", fontsize=13, fontweight="bold", ha="center", va="center",
+                bbox=dict(boxstyle="circle,pad=0.25", fc=dim, ec="none"), zorder=6)
+
+    def arc_tape(ax, rx, ry, label):
+        # tape over the top of the head, band line to band line
+        tt = np.linspace(0, np.pi, 120)
+        x, y = rx * np.cos(tt), ry * np.sin(tt)
+        ax.plot(x, y, color=dim, lw=1.8, zorder=5)
+        for i, j in ((3, 0), (-4, -1)):
+            ax.annotate("", (x[j], y[j]), (x[i], y[i]), arrowprops=dict(arrowstyle="-|>", color=dim, lw=1.8), zorder=5)
+        badge(ax, x[38], y[38] + 9, label)
+
     def crown_proj(ax, sel, ij):
         if not chains:
             return
@@ -633,7 +666,8 @@ def render_diagram(s: Sizes, st: Style, path, chains=None):
     axF.plot([-b - 2, b + 2], [0, 0], "--", color=band_c, lw=2)
     axF.text(b + 20, 2, "band line", color=band_c, fontsize=11, va="bottom")
     arrow(axF, (-0.62 * b, -bb), (-0.62 * b, 0), "4", off=(-10, 0))
-    arrow(axF, (b + 30, 0), (b + 30, -bt), "7", off=(11, 0))
+    arrow(axF, (b + 30, 0), (b + 30, -bt), "6", off=(11, 0))
+    arc_tape(axF, b + 8, H + 8, "3")
     axF.plot([b * 0.97 + 2, b + 36], [-bt, -bt], ":", color=dim, lw=1)
     axF.annotate("tragus", (b * 0.97 + 1, -bt), (b + 36, -bt - 18), fontsize=9, color=dim, arrowprops=dict(arrowstyle="-", color=dim, lw=0.8))
     axF.plot([-b - 35, -0.62 * b], [-bb, -bb], ":", color=dim, lw=1)
@@ -660,11 +694,7 @@ def render_diagram(s: Sizes, st: Style, path, chains=None):
     crown_proj(axS, lambda P: P[:, 1] > 0, (0, 2))
     axS.plot([-a - 3, a + 3], [0, 0], "--", color=band_c, lw=2, zorder=4)
     yb = -bb - 162
-    arrow(axS, (-a, yb), (a + 4, yb), "2", off=(0, -9))
-    axS.plot([a + 4, a + 4], [-bb, yb - 4], ":", color=dim, lw=1)
-    axS.plot([-a, -a], [0, yb - 4], ":", color=dim, lw=1)
-    axS.plot([-25, 25], [H, H], ":", color=dim, lw=1)
-    arrow(axS, (0, 0), (0, H), "5")
+    arc_tape(axS, a + 8, H + 8, "2")
     axS.plot([xe, xe], [0, -bt + 22], ":", color=dim, lw=1)
     axS.plot([xe], [-bt + 22], "o", color=dim, ms=5)
     axS.annotate("front of ear", (xe, -bt + 22), (xe + 18, -bt - 45), fontsize=9, color=dim,
@@ -692,12 +722,12 @@ def render_diagram(s: Sizes, st: Style, path, chains=None):
     axT.annotate("", ((b + 9) * np.sin(e_th), (a + 9) * np.cos(e_th)), ((b + 9) * np.sin(tt[-3]), (a + 9) * np.cos(tt[-3])),
                  arrowprops=dict(arrowstyle="-|>", color=dim, lw=1.8))
     mid = tt[25]
-    axT.text((b + 20) * np.sin(mid), (a + 20) * np.cos(mid), "6", color="w", fontsize=13, fontweight="bold", ha="center",
-             va="center", bbox=dict(boxstyle="circle,pad=0.25", fc=dim, ec="none"))
-    arrow(axT, (-b, 0), (b, 0), "3", off=(b * 0.5, 9))
-    axT.annotate("", (-b * 0.0, a), (0, -a), arrowprops=dict(arrowstyle="<|-|>", color=dim, lw=1.8))
-    axT.text(9, -a * 0.35, "2", color="w", fontsize=13, fontweight="bold", ha="center", va="center",
-             bbox=dict(boxstyle="circle,pad=0.25", fc=dim, ec="none"))
+    badge(axT, (b + 20) * np.sin(mid), (a + 20) * np.cos(mid), "5")
+    axT.plot([0, 0], [-a, a], ":", color=dim, lw=1.8)
+    axT.plot([-b, b], [0, 0], ":", color=dim, lw=1.8)
+    badge(axT, 9, -a * 0.45, "2")
+    badge(axT, b * 0.5, 9, "3")
+    axT.text(-b * 0.5, -9, "2, 3: over the top", color=dim, fontsize=9, ha="center", va="top")
     axT.set_xlim(-b - 60, b + 50)
     axT.set_ylim(-a - 15, a + 25)
     axT.set_title("TOP", fontsize=14, fontweight="bold")
@@ -705,15 +735,14 @@ def render_diagram(s: Sizes, st: Style, path, chains=None):
     # ---- legend
     axL.set_xlim(0, 100)
     axL.set_ylim(0, 30)
-    rows = [("1", "circumference", "Soft tape along the band line: mid-forehead, just above the ears, widest point at the back."),
-            ("2", "length", "Straight, between the eyebrows to the farthest point at the back (two books + ruler)."),
-            ("3", "width", "Straight, widest side-to-side, just above the ears."),
+    rows = [("1", "circumference", "Around the head along the band line: mid-forehead, just above the ears, widest point at the back."),
+            ("2", "front-to-back", "Over the top of the head: band line at mid-forehead to band line at the back."),
+            ("3", "ear-to-ear", "Over the top of the head: band line above one ear to band line above the other."),
             ("4", "brow-to-band", "Top of the eyebrows up to where the band should sit on the forehead."),
-            ("5", "band-to-vertex", "Band line up to the top of the head (book flat on the head, measure down)."),
-            ("6", "front-to-ear", "Soft tape along the band line: forehead centre to where the ear meets the head."),
-            ("7", "band-to-tragus", "Band line straight down to the tragus, the nub in front of the ear canal.")]
+            ("5", "front-to-ear", "Along the band line: forehead centre to where the ear meets the head."),
+            ("6", "band-to-tragus", "Band line straight down to the tragus, the nub in front of the ear canal.")]
     defaults = {f.name: getattr(s, f.name) for f in fields(s)}
-    axL.text(0.5, 28.5, "Measure in millimetres; pass each as  --<name> <mm>  (defaults = average adult)",
+    axL.text(0.5, 28.5, "Soft tape only, in millimetres; pass each as  --<name> <mm>  (defaults = average adult)",
              fontsize=12, fontweight="bold", va="top")
     for i, (n, name, desc) in enumerate(rows):
         y = 24 - i * 3.4
