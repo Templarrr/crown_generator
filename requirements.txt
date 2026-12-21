@@ -1,0 +1,6 @@
+numpy
+scipy
+trimesh
+scikit-image
+fast-simplification
+matplotlib
