@@ -50,6 +50,7 @@ class Style:
     horn_spread: float = _f(0.10, "sideways fan-out of the horn ends (0 = all exactly parallel)")
     horn_taper: float = _f(0.3, "how much shorter the rearmost horns are than the front one (fraction)")
     spike_scale: float = _f(1.0, "horn length multiplier (0 = no horns)")
+    horn_root: float = _f(50.0, "arches between neighbouring horns join each horn this far (mm) up from its root (0 = no arches)")
     clearance: float = _f(1.0, "minimum gap between head and the inner surface (hair, comfort)")
     blend: float = _f(0.9, "smooth-union sharpness, 1/mm; lower = more webbed, molten look")
     elastic_loops: bool = _f(True, "add a small loop at each back end for an elastic cord")
@@ -203,6 +204,7 @@ class Design:
         m = max(st.horns // 2, 1)  # horns sit on evenly spaced crown peaks
         self.peaks = list(np.arange(m + 1) * 0.88 * self.uend / m)
         self.pk = np.array(self.peaks)
+        self.horns = []  # (u, centreline, radii), filled by spike_chains
 
     def base(self, u):
         st, u = self.st, np.abs(u)
@@ -403,6 +405,55 @@ def horn(head: Head, d: Design, u0, al, L, r0, step=1.2):
     return np.array(P), 0.6 + (r0 - 0.6) * (1 - f) ** 0.8, False
 
 
+def quarter_ellipse(P, dP, M, tM, n):
+    """Quarter ellipse from P (leaving along dP) to M (arriving along tM), tangent at both ends."""
+    A = np.stack([tM, dP], 1)
+    al, be = np.maximum(np.linalg.lstsq(A, M - P, rcond=None)[0], 3.0)
+    e1, e2 = -al * tM, be * dP
+    C = M - e2
+    th = np.linspace(0, np.pi / 2, n)[:, None]
+    X = C + e1 * np.cos(th) + e2 * np.sin(th)
+    return X + (P - X[0]) * np.cos(th) ** 2  # absorb the residual of a non-planar fit at P
+
+
+def point_along(P, s):
+    L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+    s = min(s, 0.8 * L[-1])
+    i = int(np.clip(np.searchsorted(L, s), 1, len(P) - 1))
+    tan = P[i] - P[i - 1]
+    return P[i - 1] + tan * (s - L[i - 1]) / max(L[i] - L[i - 1], 1e-9), tan / np.linalg.norm(tan), i
+
+
+def arch_chains(head: Head, d: Design):
+    """Post-process: an elliptic arch between neighbouring horns, tangent to both and to the panel top."""
+    st = d.st
+    if st.horn_root <= 0 or len(d.horns) < 2:
+        return []
+    ax = np.array([head.a, head.b, head.H])
+    hs = sorted(d.horns, key=lambda h: h[0])
+    out = []
+    for (ua, Pa, Ra), (ub, Pb, Rb) in zip(hs[:-1], hs[1:]):
+        um = (ua + ub) / 2
+        vm = float(d.top(np.array([um]))[0])
+        M = head.map(np.array([um]), np.array([vm]), [offset(st, st.rim)])[0]
+        tM = head.frame(np.array([um]), np.array([vm]))[0][0]
+        tM = tM * np.sign(ub - ua)
+        halves = []
+        for P, Rr, sgn in ((Pa, Ra, 1), (Pb, Rb, -1)):
+            p, tan, i = point_along(P, st.horn_root)
+            n = max(8, int(np.linalg.norm(p - M) * 1.6 / 1.2))
+            X = quarter_ellipse(p, -tan, M, sgn * tM, n)
+            r = 0.5 + (st.rim - 0.5) * smoothstep(0, 0.45, np.linspace(0, 1, n))  # emerges from inside the horn
+            halves.append((X, r))
+        X = np.vstack([halves[0][0], halves[1][0][::-1][1:]])
+        r = np.concatenate([halves[0][1], halves[1][1][::-1][1:]])
+        q = np.linalg.norm(X / ax, axis=1)
+        rho = np.linalg.norm(M / ax)
+        X = np.where((q < rho)[:, None], X * (rho / q)[:, None], X)  # never dip into the head
+        out.append((X, r, False))
+    return out
+
+
 def spike_chains(head: Head, d: Design):
     """Horns from the crown peaks and band ends, plus small points at the forehead and cheeks."""
     st = d.st
@@ -415,6 +466,7 @@ def spike_chains(head: Head, d: Design):
             r0 = st.rim * min(1.1 + L / 200, 1.8)
             for sg in ((1,) if pk == 0 else (1, -1)):
                 out.append(horn(head, d, sg * pk, al, L, r0))
+                d.horns.append((sg * pk, out[-1][0], out[-1][1]))
 
     # small point under the forehead V
     specs = [(0.0, -d.vdrop + 2, 180, 6)]
@@ -530,6 +582,7 @@ def generate(s: Sizes, st: Style, verbose=True):
     chains2d = lattice_chains(d, sites) + rim_chains(d)
     chains = [(*chain_to_3d(head, st, p, r, d.vbase), c) for p, r, c in chains2d]
     chains += spike_chains(head, d) + loop_chains(head, d)
+    chains += arch_chains(head, d)
     log(f"  {len(sites) * 2} cells, {len(chains)} struts ({time.time() - t0:.1f}s)")
     F, lo = build_field(chains, st.voxel, st.blend)
     log(f"  field {F.shape} ({time.time() - t0:.1f}s)")
@@ -795,6 +848,7 @@ def main():
             d, head = Design(s, st), Head(s)
             c2 = lattice_chains(d, make_sites(d, np.random.default_rng(st.seed))) + rim_chains(d)
             chains = [(*chain_to_3d(head, st, p, r), c) for p, r, c in c2] + spike_chains(head, d)
+            chains += arch_chains(head, d)
         render_diagram(s, st, args.diagram, chains)
         print(f"wrote {args.diagram}")
 

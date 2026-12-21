@@ -14,6 +14,10 @@
   front horns hug the forehead and crown, the side horns leave the head almost at once and
   spread out at the back, and all the horn ends run close to parallel. Toward the sides the
   horns get a little shorter,
+- elliptic arches between neighbouring horns, added as a post-processing step on top of the
+  finished panel and horns. Each arch peels off one horn tangentially, partway up it,
+  sweeps down to touch the top of the panel tangentially midway between the two horns,
+  and rises again into the next horn. Together they give the crown its gothic outline,
 - a **flat print base**: the bottom edge of both side panels is cut on one horizontal plane,
   giving a solid strip at least 3 mm wide that sits flat on the build plate,
 - optional small loops at the back ends for an elastic cord.
@@ -87,6 +91,7 @@ printing. To make only the measurement guide, run
 | `--horn-angle` | 20 | Shared end direction of the horns, in degrees above horizontal (pointing back) |
 | `--horn-spread` | 0.10 | Sideways fan-out of the horn ends; 0 = exactly parallel (default: within about 11°) |
 | `--spike-scale` | 1.0 | Multiplier on all horn lengths; 0 = no horns |
+| `--horn-root` | 50 | How far up each horn, in mm from its root, the arches join it; 0 = no arches |
 | `--cheek-reach` | 0.45 | Where the cheek tip ends; smaller = further forward toward the nose |
 | `--cheek-round` | 7 | Corner radius of the rounded cheek tip, mm |
 | `--joint-round` | 14 | Size of the fillet where the side panels join the band, mm |
@@ -106,7 +111,7 @@ printing. To make only the measurement guide, run
 With the defaults you get one connected, watertight solid (`crown_default.stl`):
 
 - size about 220 × 173 × 200 mm,
-- volume about 61 cm³ (about 76 g in PLA),
+- volume about 70 cm³ (about 87 g in PLA),
 - 600k triangles.
 
 Struts are 2.5–4.6 mm thick. The horn roots are about 6.7 mm thick, and the horns taper
