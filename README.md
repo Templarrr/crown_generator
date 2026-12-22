@@ -98,7 +98,7 @@ printing. To make only the measurement guide, run
 | `--joint-round` | 14 | Size of the fillet where the side panels join the band, mm |
 | `--base-drop` | 36 | How far below the tragus the flat base sits; it must stay below the ear lobe |
 | `--base-width` | 4.0 | Target width of the flat base strip (keep it at 3 or more) |
-| `--elastic-loops` | true | Cord loops at the two back ends |
+| `--elastic-loops` | true | Cord loops (about 4.5 mm hole) at the two back ends |
 | `--clearance` | 1.0 | Gap between the head and the inside of the crown; raise it for thick hair |
 | `--blend` | 0.9 | Junction smoothness; lower = more webbed, molten look |
 | `--seed` | 7 | Different random lattice with the same shape |
@@ -154,5 +154,5 @@ example with a fast, low-quality draft.
   - For children or for costumes that get handled a lot, use `--spike-scale 0`.
 - **Finish.** For the silver look, prime, wet-sand lightly, then use a mirror-chrome spray paint.
   Or electroplate a resin print after conductive paint.
-- **Wearing.** The back is open, so the crown grips the head. The cord loops take a thin
+- **Wearing.** The back is open, so the crown grips the head. The cord loops (about 4.5 mm holes) take a thin
   elastic or a ribbon around the back. Bobby pins through the lattice also work.

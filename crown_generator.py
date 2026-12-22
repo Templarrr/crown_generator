@@ -2,7 +2,7 @@
 """Parametric organic-lattice crown (open-back tiara with swept spikes) -> watertight STL, sizes in mm.
 
   python crown_generator.py                                   # average head -> crown.stl
-  python crown_generator.py --circumference 548 --length 186 --out anna.stl --preview anna.png
+  python crown_generator.py --circumference 548 --front-to-back 280 --out anna.stl --preview anna.png
   python crown_generator.py --diagram measurements.png --no-stl
 """
 import argparse
@@ -491,10 +491,12 @@ def loop_chains(head: Head, d: Design):
         return []
     out = []
     vb = float(d.bottom(np.array([d.uend]))[0]) + st.band + 3.5
-    th = np.linspace(0, 2 * np.pi, 33)[:-1]
+    R, rr = 4.0, 1.4  # ring radius, strut radius -> ~5 mm hole
+    uc = d.uend + R + 2.4  # ring fuses with the end rim but its hole stays clear of it
+    th = np.linspace(0, 2 * np.pi, 41)[:-1]
     for sg in (1, -1):
-        p2 = np.c_[sg * (d.uend + 2.5) + 3.6 * np.cos(th), vb + 3.6 * np.sin(th)]
-        r = np.full(len(p2), 1.3)
+        p2 = np.c_[sg * (uc + R * np.cos(th)), vb + R * np.sin(th)]
+        r = np.full(len(p2), rr)
         out.append((head.map(p2[:, 0], p2[:, 1], offset(st, r)), r, True))
     return out
 
