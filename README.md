@@ -88,7 +88,7 @@ printing. To make only the measurement guide, run
 | `--horns` | 7 | Number of horns, evenly spaced (odd = one at the front centre) |
 | `--horn-length` | 130 | Front horn length |
 | `--horn-taper` | 0.3 | How much shorter the rearmost horns are than the front one (0.3 = 30%) |
-| `--horn-angle` | 20 | Shared end direction of the horns, in degrees above horizontal (pointing back) |
+| `--horn-angle` | 30 | Shared end direction of the horns, in degrees above horizontal (pointing back) |
 | `--horn-spread` | 0.10 | Sideways fan-out of the horn ends; 0 = exactly parallel (default: within about 11°) |
 | `--spike-scale` | 1.0 | Multiplier on all horn lengths; 0 = no horns |
 | `--horn-tip-diameter` | 4.0 | Each horn ends in a rounded ball of this diameter, mm, instead of a sharp point |
@@ -111,8 +111,8 @@ printing. To make only the measurement guide, run
 
 With the defaults you get one connected, watertight solid (`crown_default.stl`):
 
-- size about 222 × 173 × 202 mm,
-- volume about 77 cm³ (about 95 g in PLA),
+- size about 217 × 173 × 218 mm,
+- volume about 76 cm³ (about 95 g in PLA),
 - 600k triangles.
 
 Struts are 2.5–4.6 mm thick. The horn roots are 6–6.6 mm thick, and the horns taper to a
@@ -135,7 +135,7 @@ example with a fast, low-quality draft.
     standard resin is brittle in thin horns.
   - FDM works well in **PETG** or **PLA+**. PETG flexes more, which helps when putting it on
     past the ears.
-- **Build volume.** The default crown is roughly 22 × 17 × 20 cm.
+- **Build volume.** The default crown is roughly 22 × 17 × 22 cm.
   - It fits most 256 mm FDM printers.
   - On resin it needs a large-format printer. Otherwise, cut it into front and side parts in
     the slicer or in Meshmixer and glue them back together.

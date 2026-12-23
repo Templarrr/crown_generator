@@ -46,7 +46,7 @@ class Style:
     base_width: float = _f(4.0, "width of the flat print base strip (>= 3)")
     horns: int = _f(7, "number of horns, evenly spaced along the crown top (odd: one at the front centre)")
     horn_length: float = _f(130.0, "length of the front horn")
-    horn_angle: float = _f(20.0, "common end direction of the horns: degrees above horizontal, pointing back")
+    horn_angle: float = _f(30.0, "common end direction of the horns: degrees above horizontal, pointing back")
     horn_spread: float = _f(0.10, "sideways fan-out of the horn ends (0 = all exactly parallel)")
     horn_taper: float = _f(0.3, "how much shorter the rearmost horns are than the front one (fraction)")
     spike_scale: float = _f(1.0, "horn length multiplier (0 = no horns)")
